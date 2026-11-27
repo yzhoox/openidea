@@ -226,6 +226,35 @@ describe("Git Log branches pane with several repositories", () => {
   });
   afterEach(() => useVcs.setState({ roots: [], branchRoots: {}, heads: {} }));
 
+  it("keeps Paths open while selecting repositories and updates each check mark", async () => {
+    useVcs.setState({ roots: ["/p/a", "/p/b", "/p/c"] });
+    useGitLog.setState({ filters: { ...emptyFilters(), repositories: ["/p/a"] } });
+    render(<FilterBar />);
+    fireEvent.click(screen.getByRole("button", { name: "Paths: a" }));
+    const row = (name: string) => screen.getByRole("menuitemcheckbox", { name });
+
+    fireEvent.click(row("b"));
+    expect(row("b")).toHaveAttribute("aria-checked", "true");
+    expect(useGitLog.getState().filters.repositories).toEqual(["/p/a", "/p/b"]);
+    fireEvent.mouseEnter(row("c"));
+    fireEvent.keyDown(row("c"), { key: "Enter" });
+    expect(row("c")).toHaveAttribute("aria-checked", "true");
+    expect(useGitLog.getState().filters.repositories).toEqual([]);
+    fireEvent.click(row("b"));
+    expect(row("b")).toHaveAttribute("aria-checked", "false");
+    expect(useGitLog.getState().filters.repositories).toEqual(["/p/a", "/p/c"]);
+    fireEvent.click(row("c"), cmd());
+    expect(row("a")).toHaveAttribute("aria-checked", "false");
+    expect(row("c")).toHaveAttribute("aria-checked", "true");
+    expect(useGitLog.getState().filters.repositories).toEqual(["/p/c"]);
+    fireEvent.click(row("c"));
+    expect(row("c")).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.keyDown(row("c"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await act(async () => {});
+  });
+
   it("lists branches once, naming the repositories of partial ones", async () => {
     render(<BranchesPanel />);
     const solo = await screen.findByText("solo");

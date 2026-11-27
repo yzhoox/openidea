@@ -54,6 +54,8 @@ export type MenuItem =
       current?: boolean;
       danger?: boolean;
       run?: () => void;
+      /** Keep a multi-choice menu open after activating this item. */
+      keepOpen?: boolean;
       /** Run instead of `run` on ⌘-click (macOS) / Ctrl-click, e.g. "only this one" in a multi-choice filter. */
       runWithModifier?: () => void;
       /** Tooltip of the whole row (the label's own tooltip shows a truncated label). */
@@ -79,6 +81,7 @@ interface Resolved {
   current?: boolean;
   danger?: boolean;
   run?: () => void;
+  keepOpen?: boolean;
   runWithModifier?: () => void;
   hint?: string;
   onActive?: () => void;
@@ -232,7 +235,7 @@ export function MenuList({
       setOpenSub(i);
       return;
     }
-    onDone();
+    if (!item!.keepOpen) onDone();
     if (item!.runWithModifier && modifiers && hasPrimaryModifier(modifiers)) item!.runWithModifier();
     else item!.run?.();
   };
